@@ -2,6 +2,21 @@
 
 Every version bump gets an entry here, a git tag `vX.XXX` and a GitHub release with the APK.
 
+## 1.004 — 2026-10-29
+
+About section.
+
+### Added
+- **About** section at the bottom of Settings (sliders button, top right): "Made by Vinyasvastha Trust — an NGO for a better shared future tomorrow", with a note to visit the website for more information and donations.
+- **Website button** (vinyasvastha.github.io) that opens the site in the phone's own browser. The app itself never leaves its screen; only `https://` links are allowed.
+
+### Data format
+- No change (`data.json` stays version 2).
+
+### How to test
+1. Install `opd-drugs-1.004-debug.apk` over 1.003 (data is kept).
+2. Tap the settings button, scroll to **About**, check the text, and tap the website button: it should open in the browser.
+
 ## 1.003 — 2026-10-29
 
 Reference DB: a separate, read-only public drug database in its own tab.
