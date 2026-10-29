@@ -2,6 +2,39 @@
 
 Every version bump gets an entry here, a git tag `vX.XXX` and a GitHub release with the APK.
 
+## 1.002 — 2026-10-29
+
+Global Tags: group keywords by speciality (Pedia, ENT, Cardiology, …).
+
+### Added
+- **Tag row on every keyword**, under the Direct heading: shows the keyword's tags as small green pills, plus a **+ Tag** button.
+- **Tag picker** (+ Tag): tap any existing tag to add or remove it; type a new name and tap Create (or press Enter) to make a new tag and add it at once. A keyword can have several tags. Tag names are not case-sensitive, so "ENT" and "ent" are the same tag (the first spelling is kept).
+- **Global tags window** (new tag button in the top bar, next to the red All button):
+  - All tags shown as small tabs across the top, each with its keyword count; scroll sideways when there are many.
+  - Tapping a tab lists that tag's keywords A–Z with link counts and photo marks.
+  - **Search inside the tag**: the search box only looks inside the selected tag, with the same ranking as the main search.
+  - Tapping a keyword closes the window and opens it in the normal Direct/Indirect view.
+  - ⋮ menu: **rename** a tag (updates every keyword that has it) or **delete** a tag (removes it from its keywords; keywords and links stay).
+  - The last tab you used is remembered.
+- Tapping a tag pill on a keyword opens the Global tags window on that tag.
+- Settings now shows the number of tags.
+
+### Changed
+- Renaming a keyword into an existing one (merge) now also merges their tags.
+- Phone back button closes the Global tags window before stepping back through searches.
+
+### Data format
+- `data.json` is now version 2: adds `tags` (list of tag names, in creation order) and `g` (tags) on each keyword.
+- Version 1 files and Quick/Full backups from 1.001 still load and restore without changes; they simply have no tags.
+- A backup made in 1.002 restored on 1.001 loses the tags but keeps keywords, links and photos.
+
+### How to test
+1. Install `opd-drugs-1.002-debug.apk` over 1.001 (data is kept).
+2. Open a keyword, tap **+ Tag**, create "Pedia" and "ENT", tap Done.
+3. Open another keyword, tap **+ Tag**, pick "Pedia".
+4. Tap the tag button in the top bar: check the tabs and counts, switch tabs, search inside a tag, tap a result.
+5. Use ⋮ in the tags window to rename a tag and check the keywords show the new name.
+
 ## 1.001 — 2026-10-29
 
 First release.

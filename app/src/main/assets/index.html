@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>OPD Drugs</title>
 <style>
-:root{--bg:#ffffff;--card:#f3f5f9;--line:#dde3ec;--tx:#1b2433;--mut:#5f6b7d;--ac:#185FA5;--chip:#e6f1fb;--chiptx:#0C447C;--red:#A32D2D;--redbg:#FCEBEB;--dim:rgba(0,0,0,.45)}
-html[data-theme=dark]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6)}
-@media (prefers-color-scheme:dark){html[data-theme=auto]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6)}}
+:root{--bg:#ffffff;--card:#f3f5f9;--line:#dde3ec;--tx:#1b2433;--mut:#5f6b7d;--ac:#185FA5;--chip:#e6f1fb;--chiptx:#0C447C;--red:#A32D2D;--redbg:#FCEBEB;--dim:rgba(0,0,0,.45);--tag:#0F6E56}
+html[data-theme=dark]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5}
+@media (prefers-color-scheme:dark){html[data-theme=auto]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:var(--tx);background:transparent;border:0.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
@@ -53,6 +53,18 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .th{width:52px;height:52px;object-fit:cover;border-radius:8px}
 .full{width:100%;max-height:60vh;object-fit:contain;border-radius:8px}
 .seg{display:flex;gap:6px}.seg button{flex:1}.seg .on{border-color:var(--ac);color:var(--ac)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.tg{font-size:12px;padding:3px 10px;border-radius:12px;border:0.5px solid var(--tag);color:var(--tag);background:transparent;cursor:pointer}
+.tg.on{background:var(--tag);color:var(--bg)}
+.tg.add{border-style:dashed;border-color:var(--line);color:var(--mut)}
+.tg .i{width:12px;height:12px;vertical-align:-1px}
+.tv{position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto}
+.tvh{position:sticky;top:0;background:var(--bg);padding:10px 12px 8px;z-index:1;border-bottom:0.5px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font-size:13px;padding:5px 12px;border-radius:14px;color:var(--tag);border-color:var(--tag)}
+.tab.on{background:var(--tag);color:var(--bg)}
+.tab span{opacity:.75;margin-left:4px;font-size:11px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
 #toast.on{opacity:1}
 </style>
@@ -63,6 +75,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
     <span class="brand">OPD Drugs</span>
     <span class="tools">
       <button class="allb" id="allb"></button>
+      <button id="tagsb" aria-label="Global tags"></button>
       <button id="bkb" aria-label="Backup"></button>
       <button id="setb" aria-label="Settings"></button>
     </span>
@@ -75,6 +88,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 </header>
 <div id="sug"></div>
 <div id="res"></div>
+<div id="tv"></div>
 <div id="ov"></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -103,12 +117,15 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   zip: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v2M12 8v2M12 12v2"/>',
-  restore: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>'
+  restore: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5"/><path d="M4 4v4.5h4.5"/>',
+  tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.5"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>'
 };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 // ---- data: every keyword is a node; links are two-way ----
-let T = new Map();      // key -> {n: name, l: Set of linked keys, p: [photo files]}
+let T = new Map();      // key -> {n: name, l: Set of linked keys, p: [photo files], g: [global tags]}
+let G = [];             // global tags (specialities) in the order they were made
 let cur = null;         // key on screen
 let hist = [];          // earlier keys, for Back
 let pendingPhoto = null;
@@ -116,9 +133,19 @@ let pendingPhoto = null;
 function term(name) {
   const k = key(name);
   let t = T.get(k);
-  if (!t) { t = {n: norm(name), l: new Set(), p: []}; T.set(k, t); }
+  if (!t) { t = {n: norm(name), l: new Set(), p: [], g: []}; T.set(k, t); }
   return t;
 }
+// returns the stored spelling of a tag, creating it if new
+function tagName(name) {
+  const k = key(name);
+  const found = G.find(g => key(g) === k);
+  if (found) return found;
+  G.push(norm(name));
+  return norm(name);
+}
+const hasTag = (t, g) => t.g.some(x => key(x) === key(g));
+const tagged = g => [...T.values()].filter(t => hasTag(t, g));
 function link(a, b) {
   if (key(a) === key(b)) return;
   term(a).l.add(key(b));
@@ -127,16 +154,26 @@ function link(a, b) {
 function serialize() {
   const terms = [], links = [];
   for (const [k, t] of T) {
-    terms.push(t.p.length ? {n: t.n, p: t.p} : {n: t.n});
+    const x = {n: t.n};
+    if (t.p.length) x.p = t.p;
+    if (t.g.length) x.g = t.g;
+    terms.push(x);
     for (const o of t.l) if (k < o && T.has(o)) links.push([t.n, T.get(o).n]);
   }
-  return JSON.stringify({app: 'opd-drugs', v: 1, terms, links});
+  return JSON.stringify({app: 'opd-drugs', v: 2, tags: G, terms, links});
 }
+// reads v1 files (no tags) and v2 files
 function parse(s) {
   T = new Map();
+  G = [];
   if (!s) return;
   const d = JSON.parse(s);
-  (d.terms || []).forEach(x => { term(x.n).p = x.p || []; });
+  (d.tags || []).forEach(tagName);
+  (d.terms || []).forEach(x => {
+    const t = term(x.n);
+    t.p = x.p || [];
+    t.g = [...new Set((x.g || []).map(tagName))];
+  });
   (d.links || []).forEach(([a, b]) => link(a, b));
 }
 function persist() {
@@ -148,11 +185,11 @@ const linkCount = () => { let n = 0; for (const t of T.values()) n += t.l.size; 
 const photoCount = () => { let n = 0; for (const t of T.values()) n += t.p.length; return n; };
 
 // prefix matches first, then word starts, then anywhere
-function matches(q, limit) {
+function matches(q, limit, pool = T.values()) {
   const v = key(q);
   if (!v) return [];
   const out = [];
-  for (const t of T.values()) {
+  for (const t of pool) {
     const n = t.n.toLowerCase();
     let s;
     if (n === v) s = 0; else if (n.startsWith(v)) s = 1; else if (n.includes(' ' + v)) s = 2; else if (n.includes(v)) s = 3; else continue;
@@ -195,6 +232,7 @@ function render() {
   const d = neighbours(t);
   let h = `<div class="bx"><div class="bh"><span class="tt">Direct</span><span class="mut sm">${d.length} linked</span>
     <button class="ib" id="more" aria-label="Keyword options">${ico('dots')}</button></div>`;
+  h += `<div class="tags">${t.g.map(g => `<span class="tg" data-tag="${esc(g)}">${esc(g)}</span>`).join('')}<button class="tg add" id="tagadd">${ico('plus')} Tag</button></div>`;
   if (t.p.length) h += `<div class="phs">${t.p.map((p, i) => `<img src="${esc(PB + p)}" data-ph="${i}" loading="lazy" alt="Photo of ${esc(t.n)}" onerror="this.style.display='none'">`).join('')}</div>`;
   h += d.map(x => chip(x, ' data-d="1"')).join('') || `<div class="mut sm">Nothing linked yet. Add below.</div>`;
   h += `<div class="addrow"><input id="add" placeholder="Link more: a, b, c" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button id="addb">Add</button></div><div id="addsug"></div></div>`;
@@ -204,6 +242,7 @@ function render() {
       : `<div class="mut sm">No indirect links yet</div>`) + `</div>`;
   $('#res').innerHTML = h;
   $('#more').onclick = keywordMenu;
+  $('#tagadd').onclick = tagSheet;
   wireAdd();
 }
 function open(k) {
@@ -321,6 +360,7 @@ function renameSheet() {
       const b = T.get(nk);
       for (const o of t.l) { const x = T.get(o); x.l.delete(cur); if (o !== nk) { x.l.add(nk); b.l.add(o); } }
       b.p.push(...t.p);
+      t.g.forEach(g => { if (!hasTag(b, g)) b.g.push(g); });
       T.delete(cur); renameKey(cur, nk); cur = nk;
     } else {
       T.delete(cur); T.set(nk, t); t.n = nn;
@@ -344,6 +384,101 @@ function deleteSheet() {
     persist(); closeSheet(); render(); toast(`Deleted “${t.n}”`);
   };
 }
+
+// ---- global tags ----
+function tagSheet() {
+  const t = T.get(cur);
+  const pills = () => G.length
+    ? G.map(g => `<button class="tg ${hasTag(t, g) ? 'on' : ''}" data-pick="${esc(g)}">${esc(g)}</button>`).join('')
+    : `<span class="mut sm">No tags yet. Create one below.</span>`;
+  sheet(`<div class="st">Tags for ${esc(t.n)}</div>
+    <div class="mut sm">Tap to add or remove. A keyword can have several tags.</div>
+    <div class="tags" id="tp" style="margin-top:10px">${pills()}</div>
+    <div class="addrow"><input id="nt" placeholder="New tag, like Pedia, ENT or Cardiology" autocapitalize="words"><button id="ntb">Create</button></div>
+    <div class="err" id="ne"></div>
+    <div class="row"><button class="pri" id="tdone">Done</button></div>`);
+  const changed = () => { persist(); $('#tp').innerHTML = pills(); };
+  $('#tp').onclick = e => {
+    const b = e.target.closest('[data-pick]');
+    if (!b) return;
+    const g = b.dataset.pick;
+    t.g = hasTag(t, g) ? t.g.filter(x => key(x) !== key(g)) : [...t.g, g];
+    changed();
+  };
+  const create = () => {
+    const v = norm($('#nt').value);
+    if (!v) { $('#ne').textContent = 'Enter a tag name'; return; }
+    const g = tagName(v);
+    if (!hasTag(t, g)) t.g.push(g);
+    $('#nt').value = '';
+    changed();
+  };
+  $('#ntb').onclick = create;
+  $('#nt').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); create(); } };
+  $('#nt').oninput = () => { $('#ne').textContent = ''; };
+  $('#tdone').onclick = () => { closeSheet(); render(); };
+}
+
+// the Tags window: tabs on top, keywords of the chosen tag below, with a search inside that tag
+let tvTag = null;
+const tagsOpen = () => !!$('#tv').firstChild;
+function openTags(g) {
+  tvTag = g || lsGet('opd-tab');
+  if (!G.some(x => x === tvTag)) tvTag = G[0] || null;
+  if (tvTag) lsSet('opd-tab', tvTag);
+  $('#tv').innerHTML = `<div class="tv"><div class="tvh">
+      <div class="top" style="margin-bottom:0"><span style="display:flex;align-items:center;gap:4px"><button class="ib" id="tvx" aria-label="Close">${ico('back')}</button><span class="brand">Global tags</span></span>
+      <button class="ib" id="tvm" aria-label="Tag options">${ico('dots')}</button></div>
+      <div class="tabs" id="tabs">${G.map(g => `<button class="tab ${g === tvTag ? 'on' : ''}" data-tab="${esc(g)}">${esc(g)}<span>${tagged(g).length}</span></button>`).join('')}</div>
+      ${tvTag ? `<input id="tvq" placeholder="Search in ${esc(tvTag)}" autocomplete="off">` : ''}
+    </div><div id="tvl"></div></div>`;
+  $('#tvx').onclick = closeTags;
+  $('#tvm').onclick = tagMenu;
+  $('#tvm').style.visibility = tvTag ? '' : 'hidden';
+  $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) openTags(b.dataset.tab); };
+  if (tvTag) $('#tvq').oninput = () => { $('#tvl').innerHTML = tagRows($('#tvq').value); };
+  $('#tvl').innerHTML = tvTag ? tagRows('') :
+    `<div class="bx"><div class="tt">No tags yet</div><p class="mut sm">Open any keyword and tap <b>+ Tag</b> to add a speciality like Pedia, ENT or Cardiology. Each tag then gets its own tab here.</p></div>`;
+  const on = $('#tabs .on');
+  if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+}
+function tagRows(q) {
+  const pool = tagged(tvTag);
+  const list = norm(q) ? matches(q, 1e9, pool) : pool.sort(byName);
+  return list.map(t => `<div class="sg" data-k="${esc(key(t.n))}"><span>${t.p.length ? ico('photo') : ''}</span><span>${esc(t.n)}</span><span class="mut sm">${t.l.size}</span></div>`).join('')
+    || `<div class="sg mut">${pool.length ? 'No keywords match' : 'No keywords in this tag yet'}</div>`;
+}
+function closeTags() { $('#tv').innerHTML = ''; }
+function tagMenu() {
+  const g = tvTag, n = tagged(g).length;
+  sheet(`<div class="st">${esc(g)}</div>
+    <button class="big" id="tmr"><b>Rename tag</b></button>
+    <button class="big dang" id="tmd"><b>Delete tag</b><span class="mut sm">Removes the tag from ${n} keywords. The keywords stay.</span></button>`);
+  $('#tmr').onclick = () => {
+    sheet(`<div class="st">Rename tag</div><input id="rt" value="${esc(g)}" autocapitalize="words"><div class="err" id="rte"></div>
+      <div class="row"><button id="rtc">Cancel</button><button class="pri" id="rts">Save</button></div>`);
+    $('#rtc').onclick = closeSheet;
+    $('#rts').onclick = () => {
+      const nn = norm($('#rt').value);
+      if (!nn) { $('#rte').textContent = 'Enter a name'; return; }
+      if (key(nn) !== key(g) && G.some(x => key(x) === key(nn))) { $('#rte').textContent = 'A tag with that name already exists'; return; }
+      G = G.map(x => x === g ? nn : x);
+      for (const t of T.values()) t.g = t.g.map(x => x === g ? nn : x);
+      persist(); closeSheet(); openTags(nn); toast('Tag renamed');
+    };
+  };
+  $('#tmd').onclick = () => {
+    sheet(`<div class="st">Delete tag “${esc(g)}”?</div><div class="mut sm">It's removed from ${n} keywords. The keywords and their links stay.</div>
+      <div class="row"><button id="tdc">Cancel</button><button class="dang" id="tdd">Delete</button></div>`);
+    $('#tdc').onclick = closeSheet;
+    $('#tdd').onclick = () => {
+      G = G.filter(x => x !== g);
+      for (const t of T.values()) t.g = t.g.filter(x => x !== g);
+      persist(); closeSheet(); openTags(null); toast('Tag deleted');
+    };
+  };
+}
+$('#tagsb').onclick = () => openTags(null);
 
 // ---- all keywords ----
 function allRows(f) {
@@ -474,7 +609,7 @@ $('#setb').onclick = () => {
   sheet(`<div class="st">Settings<button class="ib" id="sx" aria-label="Close">${ico('x')}</button></div>
     <div class="lb">Theme</div><div class="seg" id="seg">${opt('dark', 'Dark')}${opt('light', 'Light')}${opt('auto', 'Follow phone')}</div>
     <button class="big" id="sb"><b>${ico('cloud')} Backup and restore</b></button>
-    <p class="mut sm" style="margin-top:14px">${T.size} keywords · ${linkCount()} links · ${photoCount()} photos<br>
+    <p class="mut sm" style="margin-top:14px">${T.size} keywords · ${linkCount()} links · ${G.length} tags · ${photoCount()} photos<br>
     Your data stays on this phone until you back it up.<br>Version ${A ? esc(A.version()) : 'web'}</p>`);
   $('#sx').onclick = closeSheet;
   $('#sb').onclick = backupMenu;
@@ -500,12 +635,15 @@ document.addEventListener('click', e => {
   if (lpFired) { lpFired = false; e.preventDefault(); return; }
   if (e.target.closest('[data-new]')) { createFromQuery(); return; }
   const c = e.target.closest('[data-k]');
-  if (c) { if (sheetOpen()) closeSheet(); open(c.dataset.k); return; }
+  if (c) { if (sheetOpen()) closeSheet(); closeTags(); open(c.dataset.k); return; }
+  const tg = e.target.closest('[data-tag]');
+  if (tg) { openTags(tg.dataset.tag); return; }
   const im = e.target.closest('[data-ph]');
   if (im) viewPhoto(+im.dataset.ph);
 });
 window.handleBack = () => {
   if (sheetOpen()) { closeSheet(); return true; }
+  if (tagsOpen()) { closeTags(); return true; }
   if ($('#sug').innerHTML) { $('#q').blur(); render(); return true; }
   if (hist.length) { cur = hist.pop(); render(); return true; }
   if (cur) { cur = null; render(); return true; }
@@ -523,6 +661,7 @@ function toast(msg) {
 
 // ---- start ----
 $('#allb').innerHTML = ico('list') + ' All';
+$('#tagsb').innerHTML = ico('tag');
 $('#bkb').innerHTML = ico('cloud');
 $('#setb').innerHTML = ico('set');
 $('#cam').innerHTML = ico('camera');
