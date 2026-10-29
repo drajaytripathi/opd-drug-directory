@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.drajaytripathi.opddrugs"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.002"
+        versionCode = 3
+        versionName = "1.003"
     }
 
     buildTypes {

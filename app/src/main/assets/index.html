@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>OPD Drugs</title>
 <style>
-:root{--bg:#ffffff;--card:#f3f5f9;--line:#dde3ec;--tx:#1b2433;--mut:#5f6b7d;--ac:#185FA5;--chip:#e6f1fb;--chiptx:#0C447C;--red:#A32D2D;--redbg:#FCEBEB;--dim:rgba(0,0,0,.45);--tag:#0F6E56}
-html[data-theme=dark]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5}
-@media (prefers-color-scheme:dark){html[data-theme=auto]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5}}
+:root{--bg:#ffffff;--card:#f3f5f9;--line:#dde3ec;--tx:#1b2433;--mut:#5f6b7d;--ac:#185FA5;--chip:#e6f1fb;--chiptx:#0C447C;--red:#A32D2D;--redbg:#FCEBEB;--dim:rgba(0,0,0,.45);--tag:#0F6E56;--c2:#854F0B;--c2bg:#FAEEDA}
+html[data-theme=dark]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5;--c2:#FAC775;--c2bg:#2e2410}
+@media (prefers-color-scheme:dark){html[data-theme=auto]{--bg:#0d1117;--card:#161c26;--line:#273142;--tx:#c9d6ea;--mut:#8593a8;--ac:#8ab4f8;--chip:#1c2a40;--chiptx:#8ab4f8;--red:#F09595;--redbg:#3a1a1c;--dim:rgba(0,0,0,.6);--tag:#5DCAA5;--c2:#FAC775;--c2bg:#2e2410}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:var(--tx);background:transparent;border:0.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
@@ -65,6 +65,13 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 .tab{flex:none;font-size:13px;padding:5px 12px;border-radius:14px;color:var(--tag);border-color:var(--tag)}
 .tab.on{background:var(--tag);color:var(--bg)}
 .tab span{opacity:.75;margin-left:4px;font-size:11px}
+.mtabs{display:flex;margin:0 0 8px;border:0.5px solid var(--line);border-radius:10px;overflow:hidden}
+.mtabs button{flex:1;border:0;border-radius:0;padding:7px 0;font-size:14px;color:var(--mut)}
+.mtabs button.on{background:var(--chip);color:var(--ac);font-weight:600}
+.chip.c2{background:var(--c2bg);color:var(--c2)}
+.tt.t2{color:var(--c2)}
+.kind{font-size:12px;color:var(--mut);padding:8px 16px 0}
+.ro{font-size:10px;border:0.5px solid var(--line);border-radius:8px;padding:1px 6px;margin-left:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
 #toast.on{opacity:1}
 </style>
@@ -80,6 +87,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
       <button id="setb" aria-label="Settings"></button>
     </span>
   </div>
+  <div class="mtabs"><button id="tmy">My keywords</button><button id="tref">Reference DB</button></div>
   <div class="srow">
     <input id="q" placeholder="Search disease, drug, symptom" autocomplete="off" autocapitalize="words" enterkeyhint="search">
     <button class="clr" id="clr" aria-label="Clear"></button>
@@ -92,6 +100,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 6p
 <div id="ov"></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script src="reference.js"></script>
 <script>
 'use strict';
 // window.Android exists inside the APK; in a plain browser the app falls back to localStorage
@@ -225,6 +234,8 @@ function home() {
 function render() {
   $('#sug').innerHTML = '';
   $('#clr').style.display = 'none';
+  syncMode();
+  if (mode === 'ref') { renderRef(); return; }
   if (!cur || !T.has(cur)) { cur = null; $('#q').value = ''; $('#res').innerHTML = home(); return; }
   const t = T.get(cur);
   $('#q').value = t.n;
@@ -247,6 +258,7 @@ function render() {
 }
 function open(k) {
   if (!T.has(k)) return;
+  setMode('my');
   if (cur && cur !== k) hist.push(cur);
   cur = k;
   addRecent(k);
@@ -260,6 +272,7 @@ function suggest() {
   const v = $('#q').value;
   $('#clr').style.display = v ? '' : 'none';
   if (!norm(v)) { $('#sug').innerHTML = ''; return; }
+  if (mode === 'ref') { suggestRef(v); return; }
   let h = matches(v, 8).map(t => `<div class="sg" data-k="${esc(key(t.n))}">${ico('search')}<span>${esc(t.n)}</span><span class="mut sm">${t.l.size}</span></div>`).join('');
   if (!T.has(key(v))) h += `<div class="sg add" data-new="1">${ico('plus')}<span>Add “${esc(norm(v))}”</span></div>`;
   $('#sug').innerHTML = h;
@@ -275,6 +288,7 @@ $('#q').addEventListener('input', suggest);
 $('#q').addEventListener('focus', () => $('#q').select());
 $('#q').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
+  if (mode === 'ref') { const r = $('#sug [data-r]'); if (r) openRef(r.dataset.r); return; }
   const first = $('#sug [data-k]');
   if (first && key(first.textContent) === key($('#q').value)) open(first.dataset.k);
   else if (first) open(first.dataset.k);
@@ -480,6 +494,67 @@ function tagMenu() {
 }
 $('#tagsb').onclick = () => openTags(null);
 
+// ---- reference database: read-only, bundled as reference.js, never mixed with your keywords ----
+let mode = lsGet('opd-mode') === 'ref' ? 'ref' : 'my';
+let rcur = null, rhist = [];
+let RD = null; // key -> {n, kind: 'disease'|'drug', c: [class 1 names, class 2 names]}
+function refIndex() {
+  if (RD) return RD;
+  RD = new Map();
+  const add = (n, kind) => { const k = key(n); if (!RD.has(k)) RD.set(k, {n, kind, c: [[], []]}); return RD.get(k); };
+  for (const [d, cls] of Object.entries((window.REF || {}).d || {})) {
+    const dis = add(d, 'disease');
+    cls.forEach((list, i) => list.forEach(x => { dis.c[i].push(x); add(x, 'drug').c[i].push(d); }));
+  }
+  for (const r of RD.values()) r.c.forEach(l => l.sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'})));
+  return RD;
+}
+function setMode(m) { mode = m; lsSet('opd-mode', m); }
+function syncMode() {
+  $('#tmy').classList.toggle('on', mode === 'my');
+  $('#tref').classList.toggle('on', mode === 'ref');
+  $('#q').placeholder = mode === 'ref' ? 'Search reference: disease or drug' : 'Search disease, drug, symptom';
+  $('#cam').style.display = mode === 'ref' ? 'none' : '';
+}
+const rchip = (n, cls) => `<span class="chip ${cls}" data-r="${esc(n)}">${esc(n)}</span>`;
+const refFoot = () => `<p class="mut sm" style="padding:0 16px 16px">Source: ${esc((window.REF || {}).src || 'not found')}.</p>`;
+function refBox(title, list, cls) {
+  return `<div class="bx"><div class="bh"><span class="tt${cls ? ' t2' : ''}">${title}</span><span class="mut sm">${list.length}</span></div>` +
+    (list.map(n => rchip(n, cls)).join('') || '<div class="mut sm">None listed</div>') + `</div>`;
+}
+function refHome() {
+  const R = refIndex(), dis = [...R.values()].filter(r => r.kind === 'disease').sort(byName);
+  return `<div class="bx"><div class="tt">Reference database</div>
+    <p class="mut sm">${dis.length} diseases · ${R.size - dis.length} drugs. Search a disease to see its class 1 and class 2 drugs, or a drug to see what it's used for. This data is kept apart from your keywords and can't be edited.</p></div>
+    <div class="bx"><div class="lb" style="margin-top:0">All diseases</div>${dis.map(r => rchip(r.n, '')).join('')}</div>` + refFoot();
+}
+function renderRef() {
+  const r = rcur && refIndex().get(rcur);
+  if (!r) { rcur = null; $('#q').value = ''; $('#res').innerHTML = refHome(); return; }
+  $('#q').value = r.n;
+  $('#clr').style.display = '';
+  const dis = r.kind === 'disease';
+  $('#res').innerHTML = `<div class="kind">${dis ? 'Disease' : 'Drug'}<span class="ro">read-only</span></div>` +
+    refBox(dis ? 'Class 1 · Disease-modifying' : 'Class 1 for', r.c[0], '') +
+    refBox(dis ? 'Class 2 · Symptomatic' : 'Class 2 for', r.c[1], 'c2') + refFoot();
+}
+function suggestRef(v) {
+  $('#sug').innerHTML = matches(v, 8, refIndex().values())
+    .map(r => `<div class="sg" data-r="${esc(r.n)}">${ico('search')}<span>${esc(r.n)}</span><span class="mut sm">${r.kind}</span></div>`).join('')
+    || `<div class="sg mut">Not in the reference data</div>`;
+}
+function openRef(n) {
+  const k = key(n);
+  if (!refIndex().has(k)) return;
+  if (rcur && rcur !== k) rhist.push(rcur);
+  rcur = k;
+  $('#q').blur();
+  render();
+  window.scrollTo(0, 0);
+}
+$('#tmy').onclick = () => { setMode('my'); render(); window.scrollTo(0, 0); };
+$('#tref').onclick = () => { setMode('ref'); render(); window.scrollTo(0, 0); };
+
 // ---- all keywords ----
 function allRows(f) {
   const v = key(f || '');
@@ -634,6 +709,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('[data-d]')
 document.addEventListener('click', e => {
   if (lpFired) { lpFired = false; e.preventDefault(); return; }
   if (e.target.closest('[data-new]')) { createFromQuery(); return; }
+  const r = e.target.closest('[data-r]');
+  if (r) { openRef(r.dataset.r); return; }
   const c = e.target.closest('[data-k]');
   if (c) { if (sheetOpen()) closeSheet(); closeTags(); open(c.dataset.k); return; }
   const tg = e.target.closest('[data-tag]');
@@ -645,6 +722,11 @@ window.handleBack = () => {
   if (sheetOpen()) { closeSheet(); return true; }
   if (tagsOpen()) { closeTags(); return true; }
   if ($('#sug').innerHTML) { $('#q').blur(); render(); return true; }
+  if (mode === 'ref') {
+    if (rhist.length) { rcur = rhist.pop(); render(); return true; }
+    if (rcur) { rcur = null; render(); return true; }
+    return false;
+  }
   if (hist.length) { cur = hist.pop(); render(); return true; }
   if (cur) { cur = null; render(); return true; }
   return false;
