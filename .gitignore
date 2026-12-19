@@ -5,3 +5,9 @@ local.properties
 *.iml
 .idea/
 .kotlin/
+
+# Local only, never upload
+HANDOFF.md
+google-services.json
+*.keystore
+*.jks
